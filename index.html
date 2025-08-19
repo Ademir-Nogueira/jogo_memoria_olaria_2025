@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Memória - Patrimônio Cultural de Olaria/MG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #5D4037; /* Marrom terroso */
+            --secondary-color: #8D6E63; /* Marrom claro */
+            --accent-color: #795548; /* Marrom médio */
+            --highlight-color: #722F37; /* Vinho */
+            --success-color: #556B2F; /* Verde-musgo */
+            --bg-color: #F5F5DC; /* Bege */
+            --card-bg: #EFEBE9; /* Bege claro */
+            --text-color: #3E2723; /* Marrom escuro */
+            --border-color: #A1887F; /* Marrom médio claro */
+        }
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, #d7ccc8 0%, #bcaaa4 100%);
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(245, 245, 220, 0.85); /* Bege com transparência */
+            z-index: -1;
+        }
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            border: 2px solid var(--border-color);
+        }
+        .logo-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo-img {
+            max-height: 80px;
+        }
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .game-title {
+            font-family: 'Merriweather', serif;
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .game-subtitle {
+            font-family: 'Lato', sans-serif;
+            color: var(--accent-color);
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        .game-stats {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .stat-box {
+            background: var(--primary-color);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 100px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease;
+            border: 1px solid var(--secondary-color);
+        }
+        .stat-box:hover {
+            transform: translateY(-5px);
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .memory-card {
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            border: 2px solid var(--border-color);
+        }
+        .memory-card.flipped {
+            transform: rotateY(180deg);
+        }
+        .memory-card.matched {
+            animation: matchPulse 0.6s ease;
+            border-color: var(--success-color);
+        }
+        @keyframes matchPulse {
+            0% { transform: scale(1) rotateY(180deg); }
+            50% { transform: scale(1.1) rotateY(180deg); }
+            100% { transform: scale(1) rotateY(180deg); }
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .card-front {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+            color: white;
+            font-size: 3rem;
+        }
+        .card-back {
+            background: var(--card-bg);
+            transform: rotateY(180deg);
+            border: 1px solid var(--border-color);
+        }
+        .card-back img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .game-controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn-game {
+            background: var(--highlight-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(114, 47, 55, 0.3);
+            font-family: 'Lato', sans-serif;
+            font-weight: 700;
+        }
+        .btn-game:hover {
+            background: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(93, 64, 55, 0.4);
+        }
+        .start-screen, .end-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--bg-color);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            animation: slideIn 0.5s ease;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-title {
+            font-family: 'Merriweather', serif;
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        .modal-text {
+            font-family: 'Lato', sans-serif;
+            color: var(--text-color);
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-size: 1.1rem;
+        }
+        .difficulty-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .btn-difficulty {
+            padding: 10px 20px;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-family: 'Lato', sans-serif;
+            font-weight: 700;
+        }
+        .btn-difficulty:hover, .btn-difficulty.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .patrimony-info {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+            text-align: left;
+            border: 1px solid var(--border-color);
+        }
+        .patrimony-info h4 {
+            font-family: 'Merriweather', serif;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 1rem;
+            display: inline;
+        }
+        .patrimony-info p {
+            display: inline;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+        .pictogram {
+            height: 40px;
+            width: 40px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 2rem;
+            }
+            
+            .game-board {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 10px;
+            }
+            
+            .stat-box {
+                min-width: 90px;
+                padding: 8px 10px;
+            }
+            
+            .stat-label {
+                font-size: 0.7rem;
+            }
+            
+            .stat-value {
+                font-size: 1.2rem;
+            }
+            
+            .game-stats {
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Início -->
+    <div id="startScreen" class="start-screen">
+        <div class="modal-content">
+            <div class="logo-container">
+                <img src="Logo.png" alt="Logo da Prefeitura" class="logo-img">
+            </div>
+            <h2 class="modal-title">Jogo da Memória</h2>
+            <p class="modal-text">
+                Descubra os tesouros do <strong>Patrimônio Cultural</strong> do município de <strong>Olaria/MG</strong>!<br>
+                Encontre os pares de cartas e aprenda sobre nossos bens culturais.
+            </p>
+            <div class="difficulty-buttons">
+                <button class="btn-difficulty active" data-level="beginner">Iniciante (4x2)</button>
+                <button class="btn-difficulty" data-level="easy">Fácil (4x3)</button>
+                <button class="btn-difficulty" data-level="medium">Médio (4x4)</button>
+                <button class="btn-difficulty" data-level="hard">Difícil (6x4)</button>
+            </div>
+            <button class="btn btn-game" onclick="startGame()">
+                <i class="bi bi-play-fill"></i> Iniciar Jogo
+            </button>
+        </div>
+    </div>
+    <!-- Tela de Fim -->
+    <div id="endScreen" class="end-screen hidden">
+        <div class="modal-content">
+            <div class="logo-container">
+                <img src="Logo.png" alt="Logo da Prefeitura" class="logo-img">
+            </div>
+            <h2 class="modal-title">
+                <i class="bi bi-trophy-fill"></i> Parabéns!
+            </h2>
+            <p class="modal-text">
+                Você completou o jogo!<br>
+                <strong>Movimentos:</strong> <span id="finalMoves">0</span><br>
+                <strong>Tempo:</strong> <span id="finalTime">0</span> segundos
+            </p>
+            <div id="patrimonyInfo" class="patrimony-info hidden">
+                <h4>Curiosidades sobre o Patrimônio Cultural:</h4>
+                <p id="patrimonyText"></p>
+            </div>
+            <button class="btn btn-game" onclick="resetGame()">
+                <i class="bi bi-arrow-clockwise"></i> Jogar Novamente
+            </button>
+        </div>
+    </div>
+    <div class="game-container">
+        <header class="game-header">
+            <p class="game-subtitle">Encontre os pares e descubra nossos tesouros culturais</p>
+        </header>
+        <div class="game-stats">
+            <div class="stat-box">
+                <div class="stat-label">Movimentos</div>
+                <div class="stat-value" id="moves">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Tempo</div>
+                <div class="stat-value" id="timer">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Pares</div>
+                <div class="stat-value"><span id="matches">0</span>/<span id="totalPairs">4</span></div>
+            </div>
+        </div>
+        <main class="game-board" id="gameBoard">
+            <!-- Cartas serão geradas dinamicamente -->
+        </main>
+        <div class="game-controls">
+            <button class="btn btn-game" onclick="resetGame()">
+                <i class="bi bi-arrow-clockwise"></i> Reiniciar Jogo
+            </button>
+        </div>
+    </div>
+    <script>
+        // Sistema de áudio usando Web Audio API
+        class SoundManager {
+            constructor() {
+                this.audioContext = null;
+                this.initAudio();
+            }
+            initAudio() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.log('Web Audio API não suportada');
+                }
+            }
+            playSound(frequency, duration, type = 'sine') {
+                if (!this.audioContext) return;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+            playFlip() {
+                this.playSound(800, 0.1);
+                setTimeout(() => this.playSound(1000, 0.1), 50);
+            }
+            playError() {
+                this.playSound(300, 0.2, 'sawtooth');
+            }
+            playSuccess() {
+                this.playSound(600, 0.1);
+                setTimeout(() => this.playSound(800, 0.1), 100);
+                setTimeout(() => this.playSound(1000, 0.2), 200);
+            }
+            playWin() {
+                const notes = [523, 659, 784, 1047];
+                notes.forEach((note, index) => {
+                    setTimeout(() => this.playSound(note, 0.3), index * 150);
+                });
+            }
+        }
+        const soundManager = new SoundManager();
+        // Patrimônios culturais de Olaria/MG
+        const patrimonies = [
+            {
+                id: 1,
+                name: "Prédio Prefeitura Municipal",
+                image: "Prefeitura.png",
+                info: "O Prédio Prefeitura Municipal, foi construído em 1933 por iniciativa de Isaltino de Paula, para abrigar o Cinema “Estrela Sul”."
+            },
+            {
+                id: 2,
+                name: "Imagem de Santo Antônio",
+                image: "Imagem Santo Antonio.png",
+                info: "A Imagem de Santo Antônio, possivelmente foi feita por volta de 1850, atualmente está exposta no Acervo do Museu Municipal João Elói."
+            },
+            {
+                id: 3,
+                name: "Corporação Musical “Nova Aurora’",
+                image: "Banda.png",
+                info: "A Corporação Musical Olariense “Nova Aurora”, fundada em 24 de outubro de 1936."
+            },
+            {
+                id: 4,
+                name: "Cachoeira do Marciano",
+                image: "Marciano.png",
+                info: "A Cachoeira do Marciano, faz parte do Conjunto Paisagístico da Cachoeira do Marciano e está na área do Parque Estadual da Serra Negra da Mantiqueira."
+            },
+            {
+                id: 5,
+                name: "Igreja de São Sebastião da Vista Alegre",
+                image: "Sebastiao.png",
+                info: "A Igreja de São Sebastião da Vista Alegre foi construída no ano de 1936, por iniciativa de moradores locais."
+            },
+            {
+                id: 6,
+                name: "Acervo do Museu Municipal João Elói",
+                image: "Museu.png",
+                info: "O Acervo do Museu Municipal João Elói, começou em 1969, com as doações do acervo pessoal de Jesus de Oliveira, escritor e jornalista."
+            },
+            {
+                id: 7,
+                name: "Gincana Cultural de Olaria",
+                image: "Gincana.png",
+                info: "A primeira Gincana Cultural de Olaria foi criada por um grupo de alunos da Escola Estadual Ataualpa Duque em 1997."
+            },
+            {
+                id: 8,
+                name: "Cachoeira do Nariz",
+                image: "Nariz.png",
+                info: "A Cachoeira do Nariz, faz parte do Conjunto Paisagístico da Cachoeira do Marciano e está na área do Parque Estadual da Serra Negra da Mantiqueira."
+            },
+            {
+                id: 9,
+                name: "Igreja Matriz de Santo Antônio",
+                image: "Igreja Matriz.png",
+                info: "A Igreja Matriz de Santo Antônio foi inaugurada em 16/07/1872. Sua construção foi autorizada em 1869 a pedido do Coronel João Caetano Rodrigues."
+            },
+            {
+                id: 10,
+                name: "Reza para as Almas",
+                image: "Reza.png",
+                info: "A Reza para as Almas é uma manifestação popular, de caráter religioso, fundamenta na crença católica do purgatório."
+            },
+            {
+                id: 11,
+                name: "Capela Senhor dos Passos",
+                image: "Capela.png",
+                info: "Ao redor da Capela Senhor dos Passos existem montes de pedra feitos pelos fiéis como pagamento de promessas."
+            },
+            {
+                id: 12,
+                name: "Cachoeira do Pão de Angu",
+                image: "Angu.png",
+                info: "A Cachoeira do Pão de Angu, integra um Conjunto Paisagístico tombado, que possui trilhas centenárias que fazem parte da formação do município."
+            }
+        ];
+        let gameState = {
+            cards: [],
+            flippedCards: [],
+            matchedPairs: 0,
+            moves: 0,
+            timer: 0,
+            timerInterval: null,
+            difficulty: 'beginner',
+            isLocked: false
+        };
+        const difficultySettings = {
+            beginner: { rows: 2, cols: 4, pairs: 4 },
+            easy: { rows: 3, cols: 4, pairs: 6 },
+            medium: { rows: 4, cols: 4, pairs: 8 },
+            hard: { rows: 4, cols: 6, pairs: 12 }
+        };
+        // Seleção de dificuldade
+        document.querySelectorAll('.btn-difficulty').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.btn-difficulty').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                gameState.difficulty = this.dataset.level;
+            });
+        });
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            initializeGame();
+        }
+        function initializeGame() {
+            const settings = difficultySettings[gameState.difficulty];
+            
+            // Embaralhar todos os patrimônios e selecionar aleatoriamente
+            const shuffledPatrimonies = shuffleArray([...patrimonies]);
+            const selectedPatrimonies = shuffledPatrimonies.slice(0, settings.pairs);
+            
+            // Criar pares de cartas
+            gameState.cards = [];
+            selectedPatrimonies.forEach(patrimony => {
+                gameState.cards.push({...patrimony, cardId: patrimony.id * 2 - 1});
+                gameState.cards.push({...patrimony, cardId: patrimony.id * 2});
+            });
+            
+            // Embaralhar cartas
+            gameState.cards = shuffleArray(gameState.cards);
+            
+            // Atualizar total de pares
+            document.getElementById('totalPairs').textContent = settings.pairs;
+            
+            // Criar tabuleiro
+            createBoard();
+            
+            // Resetar estado do jogo
+            gameState.flippedCards = [];
+            gameState.matchedPairs = 0;
+            gameState.moves = 0;
+            gameState.timer = 0;
+            gameState.isLocked = false;
+            
+            // Atualizar UI
+            updateStats();
+            
+            // Iniciar timer
+            startTimer();
+        }
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            const settings = difficultySettings[gameState.difficulty];
+            
+            board.style.gridTemplateColumns = `repeat(${settings.cols}, 1fr)`;
+            board.innerHTML = '';
+            
+            gameState.cards.forEach((card, index) => {
+                const cardElement = createCardElement(card, index);
+                board.appendChild(cardElement);
+            });
+        }
+        function createCardElement(card, index) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'memory-card';
+            cardDiv.dataset.index = index;
+            cardDiv.dataset.id = card.id;
+            cardDiv.onclick = () => flipCard(index);
+            
+            cardDiv.innerHTML = `
+                <div class="card-face card-front">
+                    <i class="bi bi-question-circle-fill"></i>
+                </div>
+                <div class="card-face card-back">
+                    <img src="${card.image}" alt="${card.name}">
+                </div>
+            `;
+            
+            return cardDiv;
+        }
+        function flipCard(index) {
+            if (gameState.isLocked) return;
+            
+            const card = document.querySelector(`[data-index="${index}"]`);
+            
+            // Verificar se a carta já está virada ou já foi combinada
+            if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+            
+            // Tocar som de giro
+            soundManager.playFlip();
+            
+            // Virar carta
+            card.classList.add('flipped');
+            gameState.flippedCards.push(index);
+            
+            // Verificar se duas cartas estão viradas
+            if (gameState.flippedCards.length === 2) {
+                gameState.moves++;
+                updateStats();
+                checkMatch();
+            }
+        }
+        function checkMatch() {
+            gameState.isLocked = true;
+            const [index1, index2] = gameState.flippedCards;
+            const card1 = document.querySelector(`[data-index="${index1}"]`);
+            const card2 = document.querySelector(`[data-index="${index2}"]`);
+            
+            const id1 = card1.dataset.id;
+            const id2 = card2.dataset.id;
+            
+            if (id1 === id2) {
+                // Match!
+                setTimeout(() => {
+                    // Tocar som de acerto
+                    soundManager.playSuccess();
+                    
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    gameState.matchedPairs++;
+                    updateStats();
+                    
+                    // Verificar se o jogo terminou
+                    const settings = difficultySettings[gameState.difficulty];
+                    if (gameState.matchedPairs === settings.pairs) {
+                        endGame();
+                    }
+                    
+                    gameState.flippedCards = [];
+                    gameState.isLocked = false;
+                }, 600);
+            } else {
+                // No match
+                setTimeout(() => {
+                    // Tocar som de erro
+                    soundManager.playError();
+                    
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    gameState.flippedCards = [];
+                    gameState.isLocked = false;
+                }, 1000);
+            }
+        }
+        function startTimer() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            
+            gameState.timerInterval = setInterval(() => {
+                gameState.timer++;
+                document.getElementById('timer').textContent = gameState.timer;
+            }, 1000);
+        }
+        function stopTimer() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+                gameState.timerInterval = null;
+            }
+        }
+        function updateStats() {
+            document.getElementById('moves').textContent = gameState.moves;
+            document.getElementById('matches').textContent = gameState.matchedPairs;
+        }
+        function endGame() {
+            stopTimer();
+            
+            // Tocar som de vitória
+            soundManager.playWin();
+            
+            // Mostrar informações sobre um patrimônio aleatório
+            const randomPatrimony = patrimonies[Math.floor(Math.random() * patrimonies.length)];
+            document.getElementById('patrimonyText').textContent = randomPatrimony.info;
+            document.getElementById('patrimonyInfo').classList.remove('hidden');
+            
+            // Atualizar estatísticas finais
+            document.getElementById('finalMoves').textContent = gameState.moves;
+            document.getElementById('finalTime').textContent = gameState.timer;
+            
+            // Mostrar tela de fim
+            setTimeout(() => {
+                document.getElementById('endScreen').classList.remove('hidden');
+            }, 1000);
+        }
+        function resetGame() {
+            stopTimer();
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('patrimonyInfo').classList.add('hidden');
+        }
+    </script>
+
+</body></html>
